@@ -1,0 +1,108 @@
+
+/* ==========================================
+   RIM REAPERS — FORMULA STUDENT NAVIGATION
+   Additional styling only.
+   Does not modify global.css.
+   ========================================== */
+
+
+/* Desktop navbar enhancements */
+
+.navbar.has-menu .menu-links a {
+  font-size: .82rem;
+  font-weight: 800;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  transition: color .2s ease;
+}
+
+.navbar.has-menu .menu-links a::after {
+  content: '';
+  display: block;
+  width: 0;
+  height: 3px;
+  margin-top: 3px;
+  background: var(--red);
+  transform: skewX(-30deg);
+  transition: width .25s ease;
+}
+
+.navbar.has-menu .menu-links a:hover::after,
+.navbar.has-menu .menu-links a.active::after {
+  width: 100%;
+}
+
+/* Mobile full-screen menu */
+
+@media (max-width: 1100px) {
+  .navbar.has-menu .menu-links {
+    background-color: var(--white);
+    background-image:
+      linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,0,0,.035) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .navbar.has-menu .menu-links a {
+    width: fit-content;
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: -.035em;
+  }
+
+  .navbar.has-menu .menu-links a::before,
+  .sidebar.has-menu .menu-links a::before {
+    content: '//';
+    margin-right: .7rem;
+    color: var(--red);
+    font-size: .75rem;
+  }
+
+  .navbar.has-menu .menu-links a::after {
+    display: none;
+  }
+}
+
+/* Sidebar enhancements */
+
+.sidebar.has-menu .menu-links a {
+  font-size: .85rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  transition: padding .2s ease, background .2s ease;
+}
+
+.sidebar.has-menu .menu-links a:hover {
+  padding-left: 1rem;
+}
+
+/* Mobile sidebar */
+
+@media (max-width: 700px) {
+  .sidebar.has-menu .menu-links {
+    background-color: var(--ink);
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 36px 36px;
+    border-right: 4px solid var(--red);
+  }
+
+  .sidebar.has-menu .menu-links a {
+    font-size: 1.15rem;
+    font-style: italic;
+    font-weight: 900;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-btn i,
+  .has-menu .menu-links a {
+    transition: none !important;
+    animation: none !important;
+  }
+}

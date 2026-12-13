@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useMenu } from '@/hooks/useMenu';
 import { homePathFor } from '@/routes/homePath';
 import '@/styles/menu.css';
+import '@/styles/navigation.css';
 
 export default function Navbar() {
   const { user } = useAuth();
