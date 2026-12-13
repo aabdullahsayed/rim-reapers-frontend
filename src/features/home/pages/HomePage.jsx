@@ -345,6 +345,117 @@ function RaceProgress() {
   );
 }
 
+/* ---------------- Engine sound (Web Audio, no audio files) ---------------- */
+
+const GEARS = 5;
+
+// Gear and revs (0 to 1) for a throttle value: revs climb, then drop on each upshift.
+function revsFor(power) {
+  const g = Math.min(GEARS - 1, Math.floor(power / (100 / GEARS)));
+  const within = (power - g * (100 / GEARS)) / (100 / GEARS);
+  return { gear: g + 1, revs: g === 0 ? 0.08 + within * 0.82 : 0.5 + within * 0.5 };
+}
+
+function createEngineSound() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  const ctx = new Ctx();
+
+  const master = ctx.createGain();
+  const limiter = ctx.createDynamicsCompressor();
+  master.gain.value = 0.5;
+  master.connect(limiter).connect(ctx.destination);
+
+  const osc = (type, out) => {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.connect(out);
+    o.start();
+    return o;
+  };
+  const gain = (value, out) => {
+    const g = ctx.createGain();
+    g.gain.value = value;
+    g.connect(out);
+    return g;
+  };
+
+  // Combustion voice: stacked harmonics, distorted, then filtered.
+  const engineOut = gain(0, master);
+  const tone = ctx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.Q.value = 4;
+  tone.connect(engineOut);
+  const drive = ctx.createWaveShaper();
+  drive.curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(((i / 511.5) - 1) * 3));
+  drive.connect(tone);
+  const voices = [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 2.01, 0.25]]
+    .map(([type, ratio, level]) => ({ node: osc(type, gain(level, drive)), ratio }));
+
+  // Electric voice: motor and inverter whine.
+  const motorOut = gain(0, master);
+  const whine = [['triangle', 1, 0.6], ['sine', 2.52, 0.3], ['sine', 5.04, 0.08]]
+    .map(([type, ratio, level]) => ({ node: osc(type, gain(level, motorOut)), ratio }));
+
+  // Noise for intake and wind, also used for exhaust pops.
+  const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const noise = (out) => {
+    const n = ctx.createBufferSource();
+    n.buffer = buffer;
+    n.connect(out);
+    return n;
+  };
+  const air = ctx.createBiquadFilter();
+  air.type = 'bandpass';
+  air.frequency.value = 1800;
+  const airOut = gain(0, master);
+  air.connect(airOut);
+  const wind = noise(air);
+  wind.loop = true;
+  wind.start();
+
+  const glide = (param, value) => param.setTargetAtTime(value, ctx.currentTime, 0.03);
+  let lastGear = 1;
+
+  return {
+    resume: () => ctx.resume(),
+    suspend: () => ctx.suspend(),
+    close: () => ctx.close(),
+
+    update(power, throttle, mode) {
+      const { gear, revs } = revsFor(power);
+      const electric = mode === 'electric';
+
+      const pitch = 55 + revs * 340;
+      voices.forEach((v) => glide(v.node.frequency, pitch * v.ratio));
+      glide(tone.frequency, 500 + revs * 4500);
+      glide(engineOut.gain, electric ? 0 : 0.12 + (throttle ? 0.22 : 0.08) * revs);
+
+      const spin = 140 + power * 9;
+      whine.forEach((v) => glide(v.node.frequency, spin * v.ratio));
+      glide(motorOut.gain, electric ? 0.06 + (power / 100) * 0.45 : 0);
+      glide(airOut.gain, (power / 100) * (electric ? 0.06 : 0.1));
+
+      // Short crackle when downshifting off throttle.
+      if (!electric && !throttle && gear < lastGear) {
+        [0, 0.07].forEach((delay) => {
+          const env = gain(0, master);
+          const at = ctx.currentTime + delay;
+          env.gain.setValueAtTime(0.5, at);
+          env.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
+          const pop = noise(env);
+          pop.start(at);
+          pop.stop(at + 0.06);
+          pop.onended = () => env.disconnect();
+        });
+      }
+      lastGear = gear;
+    },
+  };
+}
+
 /* ---------------- Throttle simulator ---------------- */
 
 function ThrottleSim() {
@@ -352,6 +463,43 @@ function ThrottleSim() {
   const pressed = useRef(false);
   const frame = useRef(0);
   const value = useRef(0);
+  const [running, setRunning] = useState(false);
+  const [mode, setMode] = useState('engine');
+  const sound = useRef(null);
+  const modeRef = useRef(mode);
+  const boxRef = useRef(null);
+
+  const startEngine = () => {
+    sound.current ??= createEngineSound();
+    sound.current?.resume();
+    sound.current?.update(value.current, pressed.current, modeRef.current);
+    setRunning(true);
+  };
+
+  const stopEngine = () => {
+    sound.current?.suspend();
+    setRunning(false);
+  };
+
+  const changeMode = (next) => {
+    modeRef.current = next;
+    setMode(next);
+    sound.current?.update(value.current, pressed.current, next);
+  };
+
+  // Go quiet when the section is off screen or the tab is hidden.
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => !entry.isIntersecting && stopEngine());
+    observer.observe(boxRef.current);
+    const onHide = () => document.hidden && stopEngine();
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onHide);
+      sound.current?.close();
+      sound.current = null;
+    };
+  }, []);
 
   // Runs only while the value is changing.
   const run = () => {
@@ -360,9 +508,10 @@ function ThrottleSim() {
     const tick = (now) => {
       const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
       last = now;
-      const next = value.current + (pressed.current ? 75 : -110) * dt;
+      const next = value.current + (pressed.current ? 42 : -60) * dt;
       value.current = Math.max(0, Math.min(100, next));
       setPower(value.current);
+      sound.current?.update(value.current, pressed.current, modeRef.current);
       const settled = pressed.current ? value.current === 100 : value.current === 0;
       if (!settled) frame.current = requestAnimationFrame(tick);
     };
@@ -372,6 +521,7 @@ function ThrottleSim() {
   const press = (on) => {
     if (pressed.current === on) return;
     pressed.current = on;
+    if (on) startEngine(); // pressing the pedal also switches the sound on
     run();
   };
 
@@ -380,7 +530,19 @@ function ThrottleSim() {
   const isKey = (e) => e.key === ' ' || e.key === 'Enter';
 
   return (
-    <div className="sim">
+    <div className="sim" ref={boxRef}>
+      <div className="sim-controls">
+        <button type="button" aria-pressed={running} onClick={running ? stopEngine : startEngine}>
+          {running ? 'Stop engine' : 'Start engine'}
+        </button>
+        <span role="group" aria-label="Sound type">
+          {[['engine', 'Formula engine'], ['electric', 'Electric']].map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={mode === id} onClick={() => changeMode(id)}>
+              {label}
+            </button>
+          ))}
+        </span>
+      </div>
       <div className="leds" aria-hidden="true">
         {Array.from({ length: 15 }, (_, i) => (
           <i key={i} className={power > i * 6.6 + 1 ? (i < 5 ? 'g' : i < 10 ? 'r' : 'b') : ''} />
@@ -402,7 +564,7 @@ function ThrottleSim() {
         type="button"
         className="pedal"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(true); }}
-        onPointerUp={() => press(false)}
+        onPointerUp={() => { if (running) sound.current?.resume(); press(false); }}
         onPointerCancel={() => press(false)}
         onKeyDown={(e) => { if (isKey(e)) { e.preventDefault(); press(true); } }}
         onKeyUp={(e) => isKey(e) && press(false)}
@@ -413,7 +575,7 @@ function ThrottleSim() {
       </button>
       <p className="note">
         {pressed.current ? 'Motor driving' : power > 0 ? 'Regenerative braking' : 'Ready'}
-        {' '}&middot; just for fun, not team telemetry
+        {' '}&middot; Gear {revsFor(power).gear} &middot; just for fun, not team telemetry
       </p>
     </div>
   );
@@ -803,6 +965,10 @@ const css = `
 .sim text { font: italic 900 34px system-ui, sans-serif; }
 .pedal { padding: 1rem 2rem; border: 0; background: ${RED}; color: #fff; font: italic 900 1rem system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pedal:active { transform: translateY(3px); }
+.sim-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+.sim-controls span { display: flex; }
+.sim-controls button { padding: .55rem 1rem; border: 1px solid #666; background: transparent; color: #fff; font: italic 700 .8rem system-ui, sans-serif; text-transform: uppercase; cursor: pointer; }
+.sim-controls button[aria-pressed='true'] { background: #fff; border-color: #fff; color: ${INK}; }
 .note { margin: 0; color: #bbb; font: .75rem ui-monospace, Consolas, monospace; }
 
 /* Lap */
