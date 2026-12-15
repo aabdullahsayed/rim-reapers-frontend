@@ -1034,4 +1034,4 @@ const css = `
   .go .runner, .go .road-run, .go .wheel, .go .chassis, .go .sparks i, .trails i { animation: none; }
   .trails, .sparks { display: none; }
 }
-`;
+`; 

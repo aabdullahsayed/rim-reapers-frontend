@@ -1,201 +1,102 @@
+import { Link } from 'react-router-dom';
 
-const socialLinks = [
-  { name: "Instagram", url: "https://www.instagram.com/YOUR_USERNAME/" },
-  { name: "Facebook", url: "https://www.facebook.com/YOUR_USERNAME/" },
-  { name: "LinkedIn", url: "https://www.linkedin.com/company/YOUR_USERNAME/" },
-  { name: "YouTube", url: "https://www.youtube.com/@YOUR_USERNAME" },
-  { name: "GitHub", url: "https://github.com/YOUR_USERNAME" },
+/* Add your real profiles here. An entry with no url is shown, but is not clickable. */
+const SOCIALS = [
+  { name: 'Facebook', handle: '', url: '' },
+  { name: 'Instagram', handle: '', url: '' },
+  { name: 'LinkedIn', handle: '', url: '' },
+  { name: 'YouTube', handle: '', url: '' },
+];
+const EMAIL = ''; // e.g. 'team@yourdomain.com'
+
+const COLUMNS = [
+  ['Explore', [['About', '/about'], ['Our car', '/engineering'], ['Team', '/team'], ['Competition', '/competition'], ['News', '/news']]],
+  ['Get involved', [['Join the team', '/recruitment'], ['Track application', '/recruitment/track'], ['Workshops', '/workshops'], ['Become a sponsor', '/sponsors']]],
 ];
 
-export default function Footer() {
-  const currentYear = new Date().getFullYear();
-
-  return (
+function Social({ name, handle, url }) {
+  const content = (
     <>
-      <footer className="footer">
-        <div className="footer-inner">
-
-          <div className="footer-main">
-
-            {/* Brand */}
-            <div className="footer-brand">
-              <a href="/" className="footer-logo">
-                RIM REAPERS<span>.</span>
-              </a>
-
-              <p className="footer-description">
-                Engineering innovation. Pushing boundaries.
-                Building the future of electric motorsport.
-              </p>
-            </div>
-
-            {/* Social Media */}
-            <div className="footer-connect">
-              <h3>CONNECT WITH US</h3>
-
-              <div className="footer-socials">
-                {socialLinks.map((social) => (
-                  <a
-                    key={social.name}
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Visit Rim Reapers on ${social.name}`}
-                  >
-                    {social.name}
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                ))}
-              </div>
-            </div>
-
-          </div>
-
-          {/* Bottom */}
-          <div className="footer-bottom">
-            <p>
-              &copy; {currentYear} Rim Reapers. All rights reserved.
-            </p>
-
-            <p className="footer-caption">
-              FORMULA STUDENT ELECTRIC
-            </p>
-          </div>
-
-        </div>
-      </footer>
-
-      <style>{`
-        .footer {
-          padding: 3rem 1.5rem 1.25rem;
-          background: #171717;
-          color: #bbbbbb;
-          font-size: .9rem;
-          text-align: left;
-          border-top: 3px solid #c62828;
-        }
-
-        .footer-inner {
-          width: 100%;
-          max-width: 1200px;
-          margin: 0 auto;
-        }
-
-        .footer-main {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          gap: 3rem;
-          padding-bottom: 2.5rem;
-        }
-
-        .footer-brand {
-          max-width: 380px;
-        }
-
-        .footer-logo {
-          display: inline-block;
-          color: #ffffff;
-          font-size: 1.65rem;
-          font-style: italic;
-          font-weight: 900;
-          letter-spacing: -.04em;
-          text-decoration: none;
-        }
-
-        .footer-logo span {
-          color: #c62828;
-        }
-
-        .footer-description {
-          max-width: 340px;
-          margin-top: .75rem;
-          color: #999999;
-          font-size: .85rem;
-          line-height: 1.7;
-        }
-
-        .footer-connect h3 {
-          margin-bottom: 1rem;
-          color: #ffffff;
-          font-size: .8rem;
-          letter-spacing: .1em;
-        }
-
-        .footer-socials {
-          display: flex;
-          flex-wrap: wrap;
-          gap: .75rem 1.5rem;
-        }
-
-        .footer-socials a {
-          display: inline-flex;
-          align-items: center;
-          gap: .35rem;
-          color: #bbbbbb;
-          font-size: .8rem;
-          font-weight: 700;
-          text-decoration: none;
-          text-transform: uppercase;
-          transition: color .2s ease;
-        }
-
-        .footer-socials a span {
-          color: #c62828;
-          font-size: .9rem;
-        }
-
-        .footer-socials a:hover {
-          color: #c62828;
-        }
-
-        .footer-bottom {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 1rem;
-          padding-top: 1.25rem;
-          border-top: 1px solid #444444;
-        }
-
-        .footer-bottom p {
-          margin: 0;
-          color: #999999;
-          font-size: .75rem;
-        }
-
-        .footer-caption {
-          color: #ffffff !important;
-          font-weight: 800;
-          letter-spacing: .12em;
-        }
-
-        @media (max-width: 700px) {
-          .footer {
-            padding: 2.25rem 1.25rem 1.25rem;
-          }
-
-          .footer-main {
-            flex-direction: column;
-            gap: 2rem;
-            padding-bottom: 2rem;
-          }
-
-          .footer-brand {
-            max-width: 100%;
-          }
-
-          .footer-socials {
-            gap: .85rem 1.25rem;
-          }
-
-          .footer-bottom {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: .6rem;
-          }
-        }
-      `}</style>
+      <strong>{name}</strong>
+      <span>{handle || 'Coming soon'}</span>
+      <i aria-hidden="true">&rarr;</i>
     </>
   );
+  return url
+    ? <a className="rrf-social" href={url} target="_blank" rel="noreferrer">{content}</a>
+    : <span className="rrf-social is-empty">{content}</span>;
 }
+
+export default function Footer() {
+  return (
+    <footer className="rrf">
+      <style>{css}</style>
+      <div className="rrf-chequer" aria-hidden="true" />
+
+      <div className="rrf-inner">
+        <div className="rrf-brand">
+          <Link to="/" className="rrf-logo">Rim <em>Reapers</em></Link>
+          <p className="rrf-slogan">Rolling beyond speed</p>
+          <p>A university Formula Student team building electric race cars.</p>
+          {EMAIL && <a className="rrf-mail" href={`mailto:${EMAIL}`}>{EMAIL}</a>}
+        </div>
+
+        {COLUMNS.map(([title, links]) => (
+          <nav key={title} aria-label={title}>
+            <h2>{title}</h2>
+            <ul>
+              {links.map(([label, to]) => <li key={to}><Link to={to}>{label}</Link></li>)}
+            </ul>
+          </nav>
+        ))}
+
+        <div>
+          <h2>Follow the build</h2>
+          {SOCIALS.map((s) => <Social key={s.name} {...s} />)}
+        </div>
+      </div>
+
+      <div className="rrf-bottom">
+        <span>&copy; {new Date().getFullYear()} Rim Reapers</span>
+        <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          Back to the grid &uarr;
+        </button>
+      </div>
+    </footer>
+  );
+}
+
+const css = `
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,800;1,900&display=swap');
+
+.rrf { --rrf-red: var(--red, #da1f2e); --rrf-display: 'Barlow Condensed', 'Arial Narrow', sans-serif; margin-top: 1.5rem; background: #1c1c1c; color: #b5b5b5; font-size: .9rem; }
+.rrf-chequer { height: 16px; background: conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 16px 16px; border-bottom: 4px solid var(--rrf-red); }
+.rrf a { color: inherit; }
+.rrf a:hover { color: #fff; }
+.rrf-inner { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.3fr; gap: 2.5rem; max-width: 1100px; margin: 0 auto; padding: 3.5rem 1.25rem 2.5rem; }
+.rrf .rrf-logo { display: inline-block; color: #fff; font: italic 900 2.6rem/1 var(--rrf-display); text-transform: uppercase; }
+.rrf-logo em { color: var(--rrf-red); }
+.rrf p { margin: 0 0 .75rem; }
+.rrf .rrf-slogan { margin-top: .25rem; color: #fff; font: 600 .85rem var(--rrf-display); letter-spacing: .32em; text-transform: uppercase; }
+.rrf-mail { font-weight: 600; }
+.rrf h2 { margin: 0 0 1rem; color: #fff; font: italic 800 1.25rem var(--rrf-display); letter-spacing: .06em; text-transform: uppercase; }
+.rrf ul { margin: 0; padding: 0; list-style: none; }
+.rrf li a { display: inline-block; padding: .25rem 0; transition: transform .2s, color .2s; }
+.rrf li a:hover { transform: translateX(6px); }
+
+.rrf-social { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; padding: .6rem .9rem; margin-bottom: .5rem; border: 1px solid #383838; border-left: 4px solid var(--rrf-red); transition: background-color .2s; }
+a.rrf-social:hover { background: var(--rrf-red); }
+a.rrf-social:hover span, a.rrf-social:hover i { color: #fff; }
+.rrf-social strong { color: #fff; font: italic 800 1.1rem var(--rrf-display); text-transform: uppercase; }
+.rrf-social span { grid-column: 1; color: #8f8f8f; font-size: .8rem; overflow-wrap: anywhere; }
+.rrf-social i { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; transition: transform .2s; }
+a.rrf-social:hover i { transform: translateX(4px); }
+.rrf-social.is-empty { border-left-color: #555; }
+.rrf-social.is-empty i { visibility: hidden; }
+
+.rrf-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; max-width: 1100px; margin: 0 auto; padding: 1.25rem; border-top: 1px solid #333; }
+.rrf-bottom button { padding: .5rem 1rem; border: 1px solid #555; background: transparent; color: #fff; font: italic 800 .95rem var(--rrf-display); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.rrf-bottom button:hover { background: var(--rrf-red); border-color: var(--rrf-red); }
+
+@media (max-width: 900px) { .rrf-inner { grid-template-columns: 1fr 1fr; } .rrf-brand, .rrf-inner > div:last-child { grid-column: 1 / -1; } }
+`;
